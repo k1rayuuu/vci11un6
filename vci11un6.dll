@@ -1,0 +1,409 @@
+@echo off
+clip < "%~f0"
+exit
+public partial class GuestControl : UserControl
+{
+    public ObservableCollection<Product> Items { get; set; } = new();
+
+    public GuestControl()
+    {
+        InitializeComponent();
+        Loaded += GuestControl_Loaded;
+        DataContext = this;
+    }
+
+    private void GuestControl_Loaded(object sender, RoutedEventArgs e)
+    {
+        Update();
+    }
+
+    public void Update()
+    {
+        using var context = new AppDbContext();
+        var products = context.Products.ToList();
+        foreach (var product in products)
+        {
+            if (product.Фото is null)
+            {
+                product.ImageSource = $"/Resources/picture.png";
+            }
+            else
+            {
+                product.ImageSource = $"/Resources/{product.Фото}";
+            }
+
+            if (product.ДействующаяСкидка != 0)
+            {
+                product.TextDecoration = TextDecorations.Strikethrough;
+                product.TextColor = Brushes.Red;
+                product.ЦенаСоСкидкой = (product.Цена / 100) * (100 - product.ДействующаяСкидка);
+            }
+
+            if (product.ДействующаяСкидка > 15)
+            {
+                product.BackgroundColor = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#2E8B57"));
+            }
+
+
+            Items.Add(product);
+        }
+    }
+
+    private void GoBack_Click(object sender, RoutedEventArgs e)
+    {
+        StaticData.MainControl = null;
+    }
+}
+
+public partial class ManagerControl : UserControl
+{
+    public ObservableCollection<Product> Items { get; set; } = new();
+
+    public int sortIndex = 0;
+    public ManagerControl()
+    {
+        InitializeComponent();
+        Loaded += ManagerControl_Loaded;
+        DataContext = this;
+    }
+
+    private void ManagerControl_Loaded(object sender, RoutedEventArgs e)
+    {
+        Update();
+    }
+
+    public void Update()
+    {
+        using var context = new AppDbContext();
+        var products = context.Products.ToList();
+        foreach (var product in products)
+        {
+            if (product.Фото is null)
+            {
+                product.ImageSource = $"/Resources/picture.png";
+            }
+            else
+            {
+                product.ImageSource = $"/Resources/{product.Фото}";
+            }
+
+            if (product.ДействующаяСкидка != 0)
+            {
+                product.TextDecoration = TextDecorations.Strikethrough;
+                product.TextColor = Brushes.Red;
+                product.ЦенаСоСкидкой = (product.Цена / 100) * (100 - product.ДействующаяСкидка);
+            }
+
+            if (product.ДействующаяСкидка > 15)
+            {
+                product.BackgroundColor = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#2E8B57"));
+            }
+
+            Items.Add(product);
+        }
+    }
+
+    private void GoBack_Click(object sender, RoutedEventArgs e)
+    {
+        StaticData.MainControl = null;
+    }
+
+    private void SortByPrice_Click(object sender, RoutedEventArgs e)
+    {
+        if (sortIndex % 2 == 0)
+        {
+            using var context = new AppDbContext();
+            var tempItems = Items.OrderBy(o => o.ЦенаСоСкидкой).ToList();
+            Items.Clear();
+            foreach (var item in tempItems)
+            {
+                Items.Add(item);
+            }
+            sortIndex++;
+        }
+        else
+        {
+            using var context = new AppDbContext();
+            var tempItems = Items.OrderByDescending(o => o.ЦенаСоСкидкой).ToList();
+            Items.Clear();
+            foreach (var item in tempItems)
+            {
+                Items.Add(item);
+            }
+            sortIndex++;
+        }
+    }
+
+    private void SortBySale_Click(object sender, RoutedEventArgs e)
+    {
+        if (sortIndex % 2 == 0)
+        {
+            using var context = new AppDbContext();
+            var tempItems = Items.OrderBy(o => o.ДействующаяСкидка).ToList();
+            Items.Clear();
+            foreach (var item in tempItems)
+            {
+                Items.Add(item);
+            }
+            sortIndex++;
+        }
+        else
+        {
+            using var context = new AppDbContext();
+            var tempItems = Items.OrderByDescending(o => o.ДействующаяСкидка).ToList();
+            Items.Clear();
+            foreach (var item in tempItems)
+            {
+                Items.Add(item);
+            }
+            sortIndex++;
+        }
+    }
+
+    private void SearchButton_Click(object sender, RoutedEventArgs e)
+    {
+        var searchQuery = SearchTextBox.Text;
+        if (string.IsNullOrWhiteSpace(searchQuery))
+        {
+            Update();
+        }
+        else
+        {
+            using var context = new AppDbContext();
+            var tempItems = Items.Where(o =>
+            o.КатегорияТовара.Contains(searchQuery) ||
+            o.НаименованиеТовара.Contains(searchQuery) ||
+            o.ЕдиницаИзмерения.Contains(searchQuery) ||
+            o.Поставщик.Contains(searchQuery) ||
+            o.Производитель.Contains(searchQuery) ||
+            o.ОписаниеТовара.Contains(searchQuery)
+            ).ToList();
+            Items.Clear();
+            foreach (var item in tempItems)
+            {
+                Items.Add(item);
+            }
+        }
+    }
+
+    private void GoToOrders_Click(object sender, RoutedEventArgs e)
+    {
+        OrdersControl.Content = new OrdersControl();
+    }
+
+    private void GoToProducts_Click(object sender, RoutedEventArgs e)
+    {
+        OrdersControl.Content = null;
+    }
+}
+
+public partial class AdminControl : UserControl
+{
+    public ObservableCollection<Product> Items { get; set; } = new();
+
+    public int sortIndex = 0;
+    public AdminControl()
+    {
+        InitializeComponent();
+        Loaded += AdminControl_Loaded;
+        DataContext = this;
+    }
+
+    private void AdminControl_Loaded(object sender, RoutedEventArgs e)
+    {
+        Update();
+    }
+
+    public void Update()
+    {
+        using var context = new AppDbContext();
+        var products = context.Products.ToList();
+        foreach (var product in products)
+        {
+            if (product.Фото is null)
+            {
+                product.ImageSource = $"/Resources/picture.png";
+            }
+            else
+            {
+                product.ImageSource = $"/Resources/{product.Фото}";
+            }
+
+            if (product.ДействующаяСкидка != 0)
+            {
+                product.TextDecoration = TextDecorations.Strikethrough;
+                product.TextColor = Brushes.Red;
+                product.ЦенаСоСкидкой = (product.Цена / 100) * (100 - product.ДействующаяСкидка);
+            }
+
+            if (product.ДействующаяСкидка > 15)
+            {
+                product.BackgroundColor = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#2E8B57"));
+            }
+
+            Items.Add(product);
+        }
+    }
+
+    private void GoBack_Click(object sender, RoutedEventArgs e)
+    {
+        StaticData.MainControl = null;
+    }
+
+    private void SortByPrice_Click(object sender, RoutedEventArgs e)
+    {
+        if (sortIndex % 2 == 0)
+        {
+            using var context = new AppDbContext();
+            var tempItems = Items.OrderBy(o => o.ЦенаСоСкидкой).ToList();
+            Items.Clear();
+            foreach (var item in tempItems)
+            {
+                Items.Add(item);
+            }
+            sortIndex++;
+        }
+        else
+        {
+            using var context = new AppDbContext();
+            var tempItems = Items.OrderByDescending(o => o.ЦенаСоСкидкой).ToList();
+            Items.Clear();
+            foreach (var item in tempItems)
+            {
+                Items.Add(item);
+            }
+            sortIndex++;
+        }
+    }
+
+    private void SortBySale_Click(object sender, RoutedEventArgs e)
+    {
+        if (sortIndex % 2 == 0)
+        {
+            using var context = new AppDbContext();
+            var tempItems = Items.OrderBy(o => o.ДействующаяСкидка).ToList();
+            Items.Clear();
+            foreach (var item in tempItems)
+            {
+                Items.Add(item);
+            }
+            sortIndex++;
+        }
+        else
+        {
+            using var context = new AppDbContext();
+            var tempItems = Items.OrderByDescending(o => o.ДействующаяСкидка).ToList();
+            Items.Clear();
+            foreach (var item in tempItems)
+            {
+                Items.Add(item);
+            }
+            sortIndex++;
+        }
+    }
+
+    private void SearchButton_Click(object sender, RoutedEventArgs e)
+    {
+        var searchQuery = SearchTextBox.Text;
+        if (string.IsNullOrWhiteSpace(searchQuery))
+        {
+            Update();
+        }
+        else
+        {
+            using var context = new AppDbContext();
+            var tempItems = Items.Where(o =>
+            o.КатегорияТовара.Contains(searchQuery) ||
+            o.НаименованиеТовара.Contains(searchQuery) ||
+            o.ЕдиницаИзмерения.Contains(searchQuery) ||
+            o.Поставщик.Contains(searchQuery) ||
+            o.Производитель.Contains(searchQuery) ||
+            o.ОписаниеТовара.Contains(searchQuery)
+            ).ToList();
+            Items.Clear();
+            foreach (var item in tempItems)
+            {
+                Items.Add(item);
+            }
+        }
+    }
+
+    private void GoToOrders_Click(object sender, RoutedEventArgs e)
+    {
+        AdminOrdersControl.Content = new AdminOrdersControl();
+    }
+
+    private void GoToProducts_Click(object sender, RoutedEventArgs e)
+    {
+        AdminOrdersControl.Content = null;
+    }
+
+    private void Save_Click(object sender, RoutedEventArgs e)
+    {
+        if (AdminOrdersControl.Content is AdminOrdersControl ordersControl)
+        {
+            using var context = new AppDbContext();
+            foreach (var order in ordersControl.Items)
+            {
+                if (context.Orders.Any(o => o.Id == order.Id))
+                {
+                    context.Orders.Update(order);
+                }
+                else
+                {
+                    context.Orders.Add(order); 
+                }
+            }
+            context.SaveChanges();
+            Update();
+        }
+        else
+        {
+            using var context = new AppDbContext();
+            foreach (var product in Items)
+            {
+                if (context.Products.Any(o => o.Id == product.Id))
+                {
+                    context.Products.Update(product);
+                }
+                else
+                {
+                    context.Products.Add(product);
+                }
+            }
+            context.SaveChanges();
+            Update();
+        }
+    }
+
+    private void AddOrder_Click(object sender, RoutedEventArgs e)
+    {
+        if (AdminOrdersControl.Content is AdminOrdersControl ordersControl)
+        {
+            var order = new Order();
+            order.Id = Guid.NewGuid();
+            ordersControl.Items.Add(order);
+        }
+        
+    }
+
+    private void AddProduct_Click(object sender, RoutedEventArgs e)
+    {
+        var product = new Product();
+        product.Id = Guid.NewGuid();
+        Items.Add(product);
+    }
+
+    private void Delete_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button button)
+            if (button.DataContext is Product product)
+            {
+                using var context = new AppDbContext();
+                var dbEntity = context.Products.Find(product.Id);
+                context.Remove(dbEntity);
+                context.SaveChanges();
+                Update();
+            }
+    }
+}
